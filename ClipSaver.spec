@@ -3,7 +3,7 @@
 
 a = Analysis(
     ['main.py'],
-    datas=[('clipsaver/ui.html', 'clipsaver'), ('clipsaver/logo.png', 'clipsaver')],
+    datas=[('clipsaver/ui.html', 'clipsaver'), ('clipsaver/logo.png', 'clipsaver'), ('clipsaver/gif.js', 'clipsaver')],
     excludes=['tkinter', 'unittest', 'pydoc', 'test'],
 )
 pyz = PYZ(a.pure)

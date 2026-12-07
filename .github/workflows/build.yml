@@ -93,6 +93,7 @@ jobs:
             --icon art/ClipSaver.ico \
             --add-data "clipsaver/ui.html;clipsaver" \
             --add-data "clipsaver/logo.png;clipsaver" \
+            --add-data "clipsaver/gif.js;clipsaver" \
             --exclude-module tkinter --exclude-module unittest \
             main.py
           mv dist/ClipSaver.exe dist/ClipSaver-Windows.exe

@@ -90,7 +90,18 @@ class ThreadsTest(unittest.TestCase):
         self.assertEqual(sources(th('th_single.html')), [('main', 'nba')])
 
     def test_photo_only(self):
-        self.assertEqual(th('th_photo.html')['videos'], [])
+        r = th('th_photo.html')
+        self.assertEqual([(v['kind'], v['source']) for v in r['videos']], [('photo', 'main')])
+        self.assertTrue(r['videos'][0]['variants'][0]['url'].startswith('https://scontent'))
+        self.assertNotIn('&amp;', r['videos'][0]['variants'][0]['url'])
+
+
+class XPhotoTest(unittest.TestCase):
+    def test_photo_original_size(self):
+        r = x('x_photo.json')
+        self.assertEqual([(v['kind'], v['source']) for v in r['videos']], [('photo', 'main')])
+        self.assertEqual(r['videos'][0]['variants'][0]['url'],
+                         'https://pbs.twimg.com/media/BhxWutnCEAAtEQ6?format=jpg&name=orig')
 
 
 if __name__ == '__main__':

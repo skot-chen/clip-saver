@@ -1,4 +1,8 @@
-"""Find every downloadable video in an X or Threads post.
+"""Find every downloadable video, GIF and image in an X or Threads post.
+
+Everything found goes into result['videos'] (kept as the name of the list);
+each item has a 'kind': 'video', 'gif' (X stores GIFs as silent looping MP4)
+or 'photo'.
 
 Only the Python standard library is used. Each video is labelled with where
 it comes from, so posts that mix several sources are not confusing:
@@ -148,6 +152,21 @@ def _x_video(media, source, author):
     }
 
 
+def _x_photo(media, source, author):
+    m = re.match(r'(https://pbs\.twimg\.com/media/[^.?/]+)\.(\w+)', media.get('media_url_https') or '')
+    if not m:
+        return None
+    size = media.get('original_info') or {}
+    return {
+        'id': str(media.get('id_str') or ''), 'source': source, 'author': author, 'kind': 'photo',
+        'duration': None, 'width': size.get('width'), 'height': size.get('height'),
+        'thumb': f'{m.group(1)}?format={m.group(2)}&name=small',
+        # name=orig: the file as it was uploaded (the largest size)
+        'variants': [{'url': f'{m.group(1)}?format={m.group(2)}&name=orig', 'bitrate': 0,
+                      'width': size.get('width'), 'height': size.get('height')}],
+    }
+
+
 def parse_x(data):
     """Turn a syndication tweet-result JSON into our result shape."""
     if not data or data.get('__typename') == 'TweetTombstone':
@@ -160,8 +179,9 @@ def parse_x(data):
         for media in media_list or []:
             if media.get('type') == 'photo':
                 photos += 1
-                continue
-            v = _x_video(media, source, who)
+                v = _x_photo(media, source, who)
+            else:
+                v = _x_video(media, source, who)
             if v and v['variants'][0]['url'] not in seen:
                 seen.add(v['variants'][0]['url'])
                 videos.append(v)
@@ -211,7 +231,24 @@ def parse_threads_embed(page, code):
     quote_start = qm.start() if qm else len(page)
     quote_author = next((a for pos, a in authors if pos > quote_start), '')
 
-    videos, seen = [], set()
+    videos, seen, found = [], set(), []   # found: (position in the page, item)
+    for m in re.finditer(r'<img\b[^>]*>', page):
+        before = re.findall(r'class="([^"]*)"', page[max(0, m.start() - 400):m.start()])
+        if not before or not re.search(r'MediaScrollImageContainer|SingleInnerMediaContainer', before[-1]):
+            continue          # avatars, icons
+        src = re.search(r'\bsrc="([^"]+)"', m.group(0))
+        url = html.unescape(src.group(1)) if src else ''
+        if not url.startswith('https://') or url in seen:
+            continue
+        seen.add(url)
+        is_quote = m.start() >= quote_start
+        found.append((m.start(), {
+            'source': 'quote' if is_quote else 'main',
+            'author': quote_author if is_quote else main_author,
+            'kind': 'photo', 'duration': None, 'width': None, 'height': None, 'thumb': url,
+            'variants': [{'url': url, 'bitrate': 0, 'width': None, 'height': None}],
+        }))
+    photos = len(found)
     for m in re.finditer(r'<video\b[^>]*>(.*?)</video>', page, re.S):
         src = re.search(r'<source[^>]+src="([^"]+)"', m.group(1)) or re.search(r'\bsrc="([^"]+)"', m.group(0))
         if not src:
@@ -222,18 +259,18 @@ def parse_threads_embed(page, code):
         seen.add(url)
         poster = re.search(r'poster="([^"]+)"', m.group(0))
         is_quote = m.start() >= quote_start
-        videos.append({
-            'id': f'{code}_{len(videos) + 1}',
+        found.append((m.start(), {
             'source': 'quote' if is_quote else 'main',
             'author': quote_author if is_quote else main_author,
             'kind': 'video',
             'duration': None, 'width': None, 'height': None,
             'thumb': html.unescape(poster.group(1)) if poster else None,
             'variants': [{'url': url, 'bitrate': 0, 'width': None, 'height': None}],
-        })
+        }))
+    for n, (_, item) in enumerate(sorted(found, key=lambda f: f[0]), 1):   # page order
+        videos.append({'id': f'{code}_{n}', **item})
     text = re.search(r'class="[^"]*TextContentContainer[^"]*"[^>]*>(.*?)</span>', page, re.S)
     text = re.sub(r'<[^>]+>', '', html.unescape(text.group(1))).strip() if text else ''
-    photos = len(re.findall(r'class="[^"]*(?:MediaScrollImageContainer|SingleInnerMediaContainerImage)', page))
     return {'site': 'threads', 'id': code, 'author': main_author, 'text': text,
             'photos': photos, 'videos': videos}
 
@@ -289,7 +326,7 @@ def extract_threads(code, opener):
             raise
         result = {'site': 'threads', 'id': code, 'author': '', 'text': '', 'photos': 0, 'videos': []}
     if result['videos']:
-        cancel.set()
+        cancel.set()   # videos found, or a photo post: nothing left for the browser way
     elif reader:
         reader.join(13)
         result['videos'] = videos_from_browser(box.get('found') or [], code, result['author'])
@@ -320,14 +357,13 @@ def inspect(url, enabled=False, proxies=()):
         code = resolve_share(value, opener) if site == 'threads-share' else value
         result = extract_threads(code, opener)
     if not result['videos']:
-        extra = tr(f'（有 {result["photos"]} 张图片）', f' ({result["photos"]} photos)') if result['photos'] else ''
         if site != 'x' and not browser_reader:
             raise ExtractError(tr('快速方式没找到视频。有些 Threads 视频（比如从 Instagram 分享过来的）'
                                   '要用 ClipSaver 的窗口版才能读取，请从「应用程序」里打开 ClipSaver 再试。',
                                   'No video found the quick way. Some Threads videos (e.g. shared from Instagram) '
                                   'can only be read by the ClipSaver app window — open ClipSaver from Applications and try again.'))
-        raise ExtractError(tr(f'这条帖子里没有能下载的视频{extra}。直播、外链视频（比如 YouTube）下载不了。',
-                              f'This post has no downloadable video{extra}. Live streams and links to other sites '
+        raise ExtractError(tr('这条帖子里没有能下载的视频或图片。直播、外链视频（比如 YouTube）下载不了。',
+                              'This post has no downloadable video or image. Live streams and links to other sites '
                               '(e.g. YouTube) cannot be downloaded.'))
     result['route'] = opener.used
     return result

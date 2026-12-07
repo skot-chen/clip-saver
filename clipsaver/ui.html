@@ -382,6 +382,7 @@
   </main>
 </div>
 
+<script src="/gif.js"></script>
 <script>
 /* ======================= words (中文 / English) ======================= */
 const T = {
@@ -391,23 +392,23 @@ const T = {
     netDirect: '直接连接', netDirectSub: '代理没开（设置 → 网络）', netProxy: '使用代理',
     netProxySub: (n) => `${n} 个代理，连不上会自动换`, netProxyNone: '代理开着，但还没添加代理',
     routeUsed: (r) => '这次走的：' + r,
-    dlTitle: '下载视频', dlLead: '找出 X 或 Threads 帖子里所有的视频，选好再下载。',
-    inputPh: '把帖子链接粘贴到这里', btnPaste: '粘贴链接', btnFind: '查找视频',
-    step1: '在 X 或 Threads 里复制帖子链接', step2: '点「粘贴链接」，会自动查找', step3: '选好视频，点「下载」',
+    dlTitle: '下载视频和图片', dlLead: '找出 X 或 Threads 帖子里所有的视频、GIF 和图片，选好再下载。',
+    inputPh: '把帖子链接粘贴到这里', btnPaste: '粘贴链接', btnFind: '开始查找',
+    step1: '在 X 或 Threads 里复制帖子链接', step2: '点「粘贴链接」，会自动查找', step3: '选好要的，点「下载」',
     emptyTitle: '还没有链接', emptySites: 'x.com · twitter.com · threads.com · threads.net，分享链接也可以',
-    legMain: '本帖', legMainD: '帖子自己的视频', legQuote: '引用帖', legQuoteD: '被引用的帖子里的', legCard: '卡片', legCardD: '藏在卡片 / 广告里的',
+    legMain: '本帖', legMainD: '帖子自己的视频和图片', legQuote: '引用帖', legQuoteD: '被引用的帖子里的', legCard: '卡片', legCardD: '藏在卡片 / 广告里的',
     looking: '正在查找…',
     slow: '还在找… 有些视频（比如从 Instagram 分享到 Threads 的）要像浏览器一样打开帖子才能读到，会多花几秒。',
     clipEmpty: '剪贴板里没有链接。先在 X 或 Threads 里复制帖子链接，再点「粘贴链接」。',
     noResponse: '程序没响应，请重新打开 ClipSaver。',
     copyErr: '复制错误信息', copied: '已复制 ✓', techInfo: '技术信息（发给别人帮你看时用）', openNet: '打开网络设置',
-    noteMixed: '这条帖子里的视频来自不同地方，已分开标出。默认只选了本帖自己的视频。',
-    noteQuote: '这条帖子本身没有视频，下面是它引用的那条帖子里的视频。',
-    noteCard: '视频在帖子附带的卡片（常见于广告）里。',
-    found: (n) => `找到 ${n} 个视频`, selectAll: '全选', nth: (i) => `第 ${i} 个`, pick: '选中', best: '最高', original: '原画',
+    noteMixed: '这条帖子里的内容来自不同地方，已分开标出。默认只选了本帖自己的。',
+    noteQuote: '这条帖子本身没有视频或图片，下面是它引用的那条帖子里的。',
+    noteCard: '内容在帖子附带的卡片（常见于广告）里。',
+    found: (v, g, p) => '找到 ' + [v && `${v} 个视频`, g && `${g} 个 GIF`, p && `${p} 张图片`].filter(Boolean).join('、'), selectAll: '全选', nth: (i) => `第 ${i} 个`, pick: '选中', best: '最高', original: '原画',
     chipMain: '本帖', chipQuote: (a) => `引用帖 @${a}`, chipCard: '卡片',
-    ready: (n) => `准备下载 ${n} 个视频`, nothing: '还没选视频', downloading: (n) => `正在下载 ${n} 个视频…`,
-    doneAll: (n) => `✓ ${n} 个视频已保存`, partial: (a, b) => `${a} 个成功，${b} 个失败`, saveTo: '保存到：', dlBtn: '下载',
+    ready: (n) => `准备下载 ${n} 个`, nothing: '还没选', downloading: (n) => `正在下载 ${n} 个…`,
+    doneAll: (n) => `✓ ${n} 个已保存`, partial: (a, b) => `${a} 个成功，${b} 个失败`, saveTo: '保存到：', dlBtn: '下载', kPhoto: '图片', fmtMp4Sub: '清楚、文件小', fmtGifSub: '方便传给别人、发到聊天里', converting: (p) => `正在转成 GIF… ${p}%`, gifFail: '转成 GIF 失败，可以改选 MP4 再下载', gifNote: 'GIF 在 X 和 Threads 上其实是用 MP4 存的。选「GIF」会在下载后自动转成 .gif（文件会大一些）。',
     starting: '开始下载…', dling: '下载中', saved: '已保存', show: '在文件夹中显示', cantStart: '没能开始下载',
     setTitle: '设置', setLead: '设置只记在这台电脑上，不上传。',
     netTitle: '网络',
@@ -419,10 +420,10 @@ const T = {
     testAll: '重新测试', netFoot: '点一行可以把它设为优先（✓）。测试会分别试 X 和 Threads。',
     testing: '测试中…', notTested: '还没测试', unusable: '无法使用', firstTag: '优先', del: '删除',
     colorTitle: '配色', folderTitle: '保存位置', openFolder: '打开文件夹',
-    aboutLead: 'ClipSaver 只读帖子本身的数据，不会下到回复或推荐里的视频。',
-    labelsTitle: '视频上的标签', labMain: '帖子自己发的视频。默认选中。', labQuote: '帖子引用了别人的帖子，视频在那条里。', labCard: '藏在链接卡片里，常见于广告。',
+    aboutLead: 'ClipSaver 只读帖子本身的数据，不会下到回复或推荐里的视频和图片。',
+    labelsTitle: '标签的意思', labMain: '帖子自己发的视频和图片。默认选中。', labQuote: '帖子引用了别人的帖子，内容在那条里。', labCard: '藏在链接卡片里，常见于广告。',
     troubleTitle: '下载不了？',
-    trouble: '<b>连不上网站</b>：到「设置 → 网络」加上你的代理软件端口，打开「代理」，看测试结果哪个「可用」。<br><b>没有能下载的视频</b>：帖子只有图片，或是直播、YouTube 外链。<br><b>看不到这条帖子</b>：已删除、账号上锁，或要登录才能看。<br><b>视频地址过期了</b>：重新点「查找视频」再下载。<br><b>还是不行</b>：点错误下面的「复制错误信息」，发给帮你的人看。',
+    trouble: '<b>连不上网站</b>：到「设置 → 网络」加上你的代理软件端口，打开「代理」，看测试结果哪个「可用」。<br><b>没有能下载的内容</b>：直播、YouTube 外链，或帖子只有文字。<br><b>看不到这条帖子</b>：已删除、账号上锁，或要登录才能看。<br><b>视频地址过期了</b>：重新点「开始查找」再下载。<br><b>还是不行</b>：点错误下面的「复制错误信息」，发给帮你的人看。',
   },
   en: {
     brandSub: 'Video downloader · X & Threads', navDownload: 'Download', navSettings: 'Settings', navAbout: 'About', quit: 'Quit',
@@ -430,23 +431,23 @@ const T = {
     netDirect: 'Direct connection', netDirectSub: 'Proxy is off (Settings → Network)', netProxy: 'Using proxy',
     netProxySub: (n) => `${n} prox${n === 1 ? 'y' : 'ies'}, switches if one fails`, netProxyNone: 'Proxy is on, but none added',
     routeUsed: (r) => 'Route used: ' + r,
-    dlTitle: 'Download video', dlLead: 'Finds every video in an X or Threads post. Pick the ones you want, then download.',
-    inputPh: 'Paste a post link here', btnPaste: 'Paste link', btnFind: 'Find videos',
-    step1: 'Copy a post link in X or Threads', step2: 'Click “Paste link” — it searches right away', step3: 'Pick videos, click “Download”',
+    dlTitle: 'Download videos & images', dlLead: 'Finds every video, GIF and image in an X or Threads post. Pick what you want, then download.',
+    inputPh: 'Paste a post link here', btnPaste: 'Paste link', btnFind: 'Find',
+    step1: 'Copy a post link in X or Threads', step2: 'Click “Paste link” — it searches right away', step3: 'Pick what you want, click “Download”',
     emptyTitle: 'No link yet', emptySites: 'x.com · twitter.com · threads.com · threads.net — share links work too',
-    legMain: 'This post', legMainD: 'the post’s own video', legQuote: 'Quoted', legQuoteD: 'inside the quoted post', legCard: 'Card', legCardD: 'hidden in a card or ad',
+    legMain: 'This post', legMainD: 'the post’s own videos and images', legQuote: 'Quoted', legQuoteD: 'inside the quoted post', legCard: 'Card', legCardD: 'hidden in a card or ad',
     looking: 'Looking…',
     slow: 'Still looking… Some videos (e.g. shared from Instagram to Threads) can only be read by opening the post like a browser does — a few more seconds.',
     clipEmpty: 'There is no link on the clipboard. Copy a post link in X or Threads first, then click “Paste link”.',
     noResponse: 'ClipSaver is not responding. Please reopen it.',
     copyErr: 'Copy error details', copied: 'Copied ✓', techInfo: 'Technical details (for whoever helps you)', openNet: 'Open network settings',
-    noteMixed: 'The videos in this post come from different places and are labelled. Only the post’s own videos are selected.',
-    noteQuote: 'This post has no video of its own — these are from the post it quotes.',
-    noteCard: 'The video is in a card attached to the post (often an ad).',
-    found: (n) => `${n} video${n === 1 ? '' : 's'} found`, selectAll: 'Select all', nth: (i) => `Video ${i}`, pick: 'Selected', best: 'Best', original: 'Original',
+    noteMixed: 'The items in this post come from different places and are labelled. Only the post’s own items are selected.',
+    noteQuote: 'This post has no video or image of its own — these are from the post it quotes.',
+    noteCard: 'These are in a card attached to the post (often an ad).',
+    found: (v, g, p) => [v && `${v} video${v === 1 ? '' : 's'}`, g && `${g} GIF${g === 1 ? '' : 's'}`, p && `${p} image${p === 1 ? '' : 's'}`].filter(Boolean).join(', ') + ' found', selectAll: 'Select all', nth: (i) => `#${i}`, pick: 'Selected', best: 'Best', original: 'Original',
     chipMain: 'This post', chipQuote: (a) => `Quoted @${a}`, chipCard: 'Card',
     ready: (n) => `Ready to download ${n}`, nothing: 'Nothing selected', downloading: (n) => `Downloading ${n}…`,
-    doneAll: (n) => `✓ ${n} saved`, partial: (a, b) => `${a} saved, ${b} failed`, saveTo: 'Save to: ', dlBtn: 'Download',
+    doneAll: (n) => `✓ ${n} saved`, partial: (a, b) => `${a} saved, ${b} failed`, saveTo: 'Save to: ', dlBtn: 'Download', kPhoto: 'Image', fmtMp4Sub: 'Sharp, small file', fmtGifSub: 'Easy to share in chats', converting: (p) => `Making GIF… ${p}%`, gifFail: 'Could not make the GIF. Pick MP4 and download again.', gifNote: 'On X and Threads a GIF is really stored as an MP4. Pick “GIF” to turn it into a .gif after downloading (the file gets bigger).',
     starting: 'Starting…', dling: 'Downloading', saved: 'Saved', show: 'Show in folder', cantStart: 'Could not start',
     setTitle: 'Settings', setLead: 'Settings stay on this computer.',
     netTitle: 'Network',
@@ -458,10 +459,10 @@ const T = {
     testAll: 'Test again', netFoot: 'Click a row to use it first (✓). Tests try X and Threads separately.',
     testing: 'Testing…', notTested: 'Not tested yet', unusable: 'Not working', firstTag: 'First', del: 'Delete',
     colorTitle: 'Color', folderTitle: 'Save to', openFolder: 'Open folder',
-    aboutLead: 'ClipSaver reads only the post itself, so it never grabs videos from replies or recommendations.',
-    labelsTitle: 'Labels on videos', labMain: 'The post’s own video. Selected by default.', labQuote: 'The post quotes another post; the video is in that one.', labCard: 'Hidden in a link card, often an ad.',
+    aboutLead: 'ClipSaver reads only the post itself, so it never grabs videos or images from replies or recommendations.',
+    labelsTitle: 'What the labels mean', labMain: 'The post’s own videos and images. Selected by default.', labQuote: 'The post quotes another post; these are in that one.', labCard: 'Hidden in a link card, often an ad.',
     troubleTitle: 'Can’t download?',
-    trouble: '<b>Cannot reach the site</b>: in Settings → Network add your proxy app’s port, turn Proxy on, and check which one says “Works”.<br><b>No downloadable video</b>: the post only has photos, or it is a live stream / YouTube link.<br><b>Post cannot be seen</b>: deleted, protected, or login required.<br><b>Video link expired</b>: click “Find videos” again, then download.<br><b>Still stuck</b>: click “Copy error details” under the error and send it to whoever helps you.',
+    trouble: '<b>Cannot reach the site</b>: in Settings → Network add your proxy app’s port, turn Proxy on, and check which one says “Works”.<br><b>Nothing to download</b>: a live stream, a YouTube link, or a text-only post.<br><b>Post cannot be seen</b>: deleted, protected, or login required.<br><b>Video link expired</b>: click “Find” again, then download.<br><b>Still stuck</b>: click “Copy error details” under the error and send it to whoever helps you.',
   },
 };
 let LANG = 'zh';
@@ -726,6 +727,9 @@ function render(d) {
   else if (!hasMain && kinds.has('quote')) note = t('noteQuote');
   else if (!hasMain && kinds.has('card')) note = t('noteCard');
   const prevOn = $$('.video', out).length ? $$('.video', out).map((r) => r.classList.contains('on')) : null;
+  const prevFmt = $$('.video', out).map((r) => r.dataset.fmt);
+  const count = (k) => d.videos.filter((v) => v.kind === k).length;
+  const ext = (v) => ((v.variants[0].url.match(/format=(\w+)/) || v.variants[0].url.match(/\.(jpe?g|png|webp)\b/i) || [, 'jpg'])[1]).replace(/jpeg/i, 'jpg').toUpperCase();
   out.innerHTML = `
     <div class="post">
       <div class="avatar">${esc((d.author || '?')[0])}</div>
@@ -733,28 +737,35 @@ function render(d) {
       <span class="site">${d.site === 'x' ? 'X' : 'Threads'}</span>
     </div>
     ${note ? `<div class="msg">${icon('info')}<div class="body">${note}</div></div>` : ''}
+    ${count('gif') ? `<div class="msg">${icon('info')}<div class="body">${t('gifNote')}</div></div>` : ''}
     <div class="section-head">
-      <h2>${t('found', d.videos.length)}</h2>
+      <h2>${t('found', count('video'), count('gif'), count('photo'))}</h2>
       ${d.videos.length > 1 ? `<button class="linkish" id="all" type="button">${t('selectAll')}</button>` : ''}
     </div>
     <div class="videos">
       ${d.videos.map((v, i) => {
         const on = prevOn ? prevOn[i] : (v.source === 'main' || !hasMain);
+        const fmt = v.kind === 'gif' ? (prevFmt[i] || 'mp4') : '';
+        const type = v.kind === 'photo' ? ext(v) : 'MP4';
         return `
-        <article class="video ${on ? 'on' : ''}" data-i="${i}" data-q="0">
+        <article class="video ${on ? 'on' : ''}" data-i="${i}" data-q="0" data-fmt="${fmt}">
           <div class="thumbbox">
             ${v.thumb ? `<img src="${esc(v.thumb)}" alt="" referrerpolicy="no-referrer">`
                       : `<video src="${esc(v.variants[0].url)}#t=0.5" preload="metadata" muted playsinline></video>`}
             ${chip(v)}
-            <span class="dur"${v.duration ? '' : ' hidden'}>${fmtDur(v.duration)}</span>
+            <span class="dur"${v.duration && v.kind === 'video' ? '' : ' hidden'}>${fmtDur(v.duration)}</span>
           </div>
           <div class="vbody">
             <div class="vtop">
-              <div class="t"><b>${t('nth', i + 1)}${v.kind === 'gif' ? ' · GIF' : ''}</b>
-                <div class="meta">${[v.width && v.height ? `${v.width}×${v.height}` : '', 'MP4'].filter(Boolean).join(' · ')}</div></div>
+              <div class="t"><b>${t('nth', i + 1)}${v.kind === 'gif' ? ' · GIF' : v.kind === 'photo' ? ' · ' + t('kPhoto') : ''}</b>
+                <div class="meta">${[v.width && v.height ? `${v.width}×${v.height}` : '', v.kind === 'gif' ? '' : type].filter(Boolean).join(' · ')}</div></div>
               <button class="pick" type="button" aria-pressed="${on}"><span class="box">${icon('check')}</span>${t('pick')}</button>
             </div>
-            ${v.variants.length > 1 ? `<div class="quals" role="group">${v.variants.map((q, k) => {
+            ${v.kind === 'gif' ? `<div class="quals" role="group">
+                <button class="q fmt" type="button" data-fmt="mp4" aria-pressed="${fmt === 'mp4'}"><b>MP4</b><span>${t('fmtMp4Sub')}</span></button>
+                <button class="q fmt" type="button" data-fmt="gif" aria-pressed="${fmt === 'gif'}"><b>GIF</b><span>${t('fmtGifSub')}</span></button>
+              </div>`
+            : v.variants.length > 1 ? `<div class="quals" role="group">${v.variants.map((q, k) => {
               const [a, b] = qLabel(q);
               return `<button class="q" type="button" data-k="${k}" aria-pressed="${k === 0}"><b>${a}</b><span>${k === 0 ? t('best') + ' · ' : ''}${b}</span></button>`;
             }).join('')}</div>` : ''}
@@ -766,7 +777,14 @@ function render(d) {
   $$('.video', out).forEach((row) => {
     const v = d.videos[+row.dataset.i];
     $('.pick', row).onclick = () => { row.classList.toggle('on'); $('.pick', row).setAttribute('aria-pressed', String(row.classList.contains('on'))); updateSummary(); };
-    $$('.q', row).forEach((b) => b.onclick = () => { row.dataset.q = b.dataset.k; $$('.q', row).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+    $$('.q', row).forEach((b) => b.onclick = () => {
+      if (b.dataset.fmt) row.dataset.fmt = b.dataset.fmt; else row.dataset.q = b.dataset.k;
+      $$('.q', row).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    });
+    const img = $('.thumbbox img', row);
+    if (img && v.kind === 'photo' && !v.width) img.addEventListener('load', () => {
+      $('.meta', row).textContent = `${img.naturalWidth}×${img.naturalHeight} · ${ext(v)}`;
+    });
     const vid = $('video', row);
     if (vid) vid.addEventListener('loadedmetadata', () => {
       if (!v.duration) { const dur = $('.dur', row); dur.textContent = fmtDur(vid.duration); dur.hidden = false; }
@@ -805,9 +823,10 @@ async function downloadOne(d, row) {
   const q = v.variants[+row.dataset.q || 0];
   const bar = $('.bar', row); const fill = $('i', bar); const state = $('.state', row);
   const name = `${d.site}_${d.id}` + (d.videos.length > 1 ? `_${i + 1}` : '') + (v.source === 'quote' ? '_quoted' : '');
+  const asGif = v.kind === 'gif' && row.dataset.fmt === 'gif';
   bar.hidden = false; fill.style.width = '0'; state.className = 'state'; state.textContent = t('starting');
   let job;
-  try { job = (await api('/api/download', { url: q.url, name, site: d.site, ...netPayload() })).job; } catch (e) { job = null; }
+  try { job = (await api('/api/download', { url: q.url, name, site: d.site, temp: asGif, ...netPayload() })).job; } catch (e) { job = null; }
   if (!job) { state.className = 'state bad'; state.textContent = t('cantStart'); return false; }
   for (;;) {
     await new Promise((r) => setTimeout(r, 400));
@@ -815,6 +834,10 @@ async function downloadOne(d, row) {
     try { s = await api('/api/job/' + job); } catch (e) { state.className = 'state bad'; state.textContent = t('noResponse'); return false; }
     if (s.total) fill.style.width = Math.min(100, (s.done / s.total) * 100) + '%';
     if (s.state === 'running') { state.textContent = `${t('dling')} ${fmtSize(s.done)}${s.total ? ' / ' + fmtSize(s.total) : ''}`; continue; }
+    if (s.state === 'ok' && asGif) {
+      try { s = await toGif(job, name, fill, state); }
+      catch (e) { s = { state: 'error', error: t('gifFail'), detail: String(e && e.message || e) }; }
+    }
     if (s.state === 'ok') {
       fill.style.width = '100%';
       state.className = 'state ok';
@@ -833,6 +856,27 @@ async function downloadOne(d, row) {
     };
     return false;
   }
+}
+
+// "Save as GIF": the MP4 was downloaded to a temp file; turn it into a GIF here
+// (gif.js) and hand the GIF back to be saved. The MP4 is deleted either way.
+async function toGif(job, name, fill, state) {
+  fill.style.width = '0';
+  state.textContent = t('converting', 0);
+  let gif;
+  try {
+    gif = await makeGif('/api/temp/' + job, (p) => {
+      fill.style.width = Math.round(p * 100) + '%';
+      state.textContent = t('converting', Math.round(p * 100));
+    });
+  } catch (e) {
+    fetch('/api/save-gif?job=' + job, { method: 'POST', body: new Uint8Array(0) }).catch(() => {});
+    throw e;
+  }
+  const r = await (await fetch('/api/save-gif?job=' + job + '&name=' + encodeURIComponent(name),
+    { method: 'POST', headers: { 'Content-Type': 'image/gif' }, body: gif })).json();
+  if (!r.ok) throw new Error('save failed');
+  return { state: 'ok', path: r.path, name: r.name, done: r.size };
 }
 
 /* ======================= start ======================= */

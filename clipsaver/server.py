@@ -8,9 +8,11 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 import uuid
 import webbrowser
@@ -50,17 +52,46 @@ def unique_path(folder, stem, ext='.mp4'):
     return p
 
 
-def run_download(job_id, url, stem, site, enabled, proxies, lang):
+EXT_OF = {'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif',
+          'video/mp4': '.mp4'}
+
+
+def temp_dir():
+    """MP4s waiting to become GIFs (deleted right after; leftovers at the next start)."""
+    d = Path(tempfile.gettempdir()) / 'clipsaver-gif'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def temp_file(job_id):
+    """The temp MP4 of a job (job ids are 12 hex characters; nothing else is served)."""
+    return temp_dir() / f'{job_id}.mp4' if re.fullmatch(r'[0-9a-f]{12}', job_id or '') else None
+
+
+def clear_temp():
+    for p in temp_dir().glob('*'):
+        try:
+            p.unlink()
+        except OSError:
+            pass
+
+
+def run_download(job_id, url, stem, site, enabled, proxies, lang, temp=False):
     set_lang(lang)
     job = JOBS[job_id]
     referer = 'https://x.com/' if site == 'x' else 'https://www.threads.com/'
-    folder = save_dir()
-    target = unique_path(folder, safe_name(stem))
-    part = target.with_suffix('.mp4.part')
+    part = None
     try:
         req = urllib.request.Request(url, headers={'User-Agent': extract.UA, 'Referer': referer})
         resp, route = net.open_url(req, enabled, proxies, timeout=12)
         job['route'] = route.describe()
+        ctype = (resp.headers.get('Content-Type') or '').split(';')[0].strip().lower()
+        ext = EXT_OF.get(ctype) or ('.jpg' if ctype.startswith('image/') else '.mp4')
+        if temp:   # becomes a GIF in the window; only the GIF is kept
+            target = temp_dir() / f'{job_id}.mp4'
+        else:
+            target = unique_path(save_dir(), safe_name(stem), ext)
+        part = target.with_name(target.name + '.part')
         with resp as r, open(part, 'wb') as f:
             total = int(r.headers.get('Content-Length') or 0)
             job['total'] = total
@@ -78,13 +109,14 @@ def run_download(job_id, url, stem, site, enabled, proxies, lang):
         job.update(state='ok', path=str(target), name=target.name)
     except Exception as e:  # noqa: BLE001 - shown to the user
         try:
-            part.unlink()
+            if part:
+                part.unlink()
         except OSError:
             pass
         detail = getattr(e, 'detail', '') or net.raw(e)
         msg = str(e)
         if 'HTTP Error 403' in msg or 'HTTP Error 410' in msg:
-            msg = tr('视频地址过期了，请重新点「查找视频」再下载', 'The video link expired. Press "Find videos" again, then download.')
+            msg = tr('视频地址过期了，请重新点「开始查找」再下载', 'The video link expired. Press "Find" again, then download.')
         elif isinstance(e, net.NetError):
             msg = tr('连不上视频服务器。', 'Could not reach the video server. ') + msg
         elif 'urlopen error' in msg or 'timed out' in msg:
@@ -210,6 +242,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, UI_FILE.read_bytes(), 'text/html; charset=utf-8')
         elif self.path == '/logo.png':
             self._send(200, (UI_FILE.parent / 'logo.png').read_bytes(), 'image/png')
+        elif self.path == '/gif.js':
+            self._send(200, (UI_FILE.parent / 'gif.js').read_bytes(), 'text/javascript; charset=utf-8')
         elif self.path == '/api/ping':
             self._send(200, {'app': 'clipsaver', 'folder': str(save_dir()), 'version': __version__,
                              'window': bool(WINDOW), 'platform': sys.platform, 'syslang': system_language()})
@@ -218,13 +252,44 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path.startswith('/api/job/'):
             job = JOBS.get(self.path.rsplit('/', 1)[-1])
             self._send(200 if job else 404, job or {'error': 'no such job'})
+        elif self.path.startswith('/api/temp/'):
+            # the downloaded MP4 of a "save as GIF" job, for the window to turn into a GIF
+            p = temp_file(self.path.rsplit('/', 1)[-1])
+            if p and p.exists():
+                self._send(200, p.read_bytes(), 'video/mp4')
+            else:
+                self._send(404, {'error': 'not found'})
         else:
             self._send(404, {'error': 'not found'})
+
+    def save_gif(self):
+        """Body = the GIF the window made from /api/temp/<job>; save it, drop the MP4."""
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        job_id = (q.get('job') or [''])[0]
+        n = int(self.headers.get('Content-Length') or 0)
+        body = self.rfile.read(n) if n else b''
+        mp4 = temp_file(job_id)
+        try:
+            if not job_id or not body.startswith(b'GIF89a'):   # empty body = conversion failed: just clean up
+                self._send(200, {'ok': False})
+                return
+            target = unique_path(save_dir(), safe_name((q.get('name') or ['gif'])[0]), '.gif')
+            target.write_bytes(body)
+            self._send(200, {'ok': True, 'path': str(target), 'name': target.name, 'size': len(body)})
+        finally:
+            if mp4:
+                try:
+                    mp4.unlink()
+                except OSError:
+                    pass
 
     def do_POST(self):
         if not self._local_only():
             return
         LAST_PING[0] = time.time()
+        if self.path.startswith('/api/save-gif'):
+            self.save_gif()
+            return
         data = self._json()
         if not isinstance(data, dict):
             data = {}
@@ -250,13 +315,14 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == '/api/download':
             url = data.get('url') or ''
             if not re.match(r'^https://[\w.-]+\.(twimg\.com|cdninstagram\.com|fbcdn\.net)/', url):
-                self._send(400, {'error': tr('不是 X 或 Threads 的视频地址', 'Not an X or Threads video address')})
+                self._send(400, {'error': tr('不是 X 或 Threads 的视频或图片地址', 'Not an X or Threads video or image address')})
                 return
             job_id = uuid.uuid4().hex[:12]
             with JOBS_LOCK:
                 JOBS[job_id] = {'id': job_id, 'state': 'running', 'done': 0, 'total': 0}
             threading.Thread(target=run_download, daemon=True, args=(
-                job_id, url, data.get('name') or 'video', data.get('site') or 'x', enabled, proxies, lang)).start()
+                job_id, url, data.get('name') or 'video', data.get('site') or 'x', enabled, proxies, lang,
+                data.get('temp') is True)).start()
             self._send(200, {'job': job_id})
         elif self.path == '/api/reveal':
             path = data.get('path') or ''
@@ -438,6 +504,7 @@ def main():
     except OSError:
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), Handler)  # port taken: any free one
     httpd.app_close = lambda: close_app(httpd)
+    threading.Thread(target=clear_temp, daemon=True).start()   # GIF leftovers from a crash
     url = f'http://127.0.0.1:{httpd.server_address[1]}/'
     if sys.stdout:  # None inside a windowed (no console) build
         print(f'ClipSaver running at {url}', flush=True)

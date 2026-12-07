@@ -18,7 +18,10 @@ CASES = [
     ('https://x.com/DavidToons_/status/1578353380363501568', ['main', 'quote']),
     ('https://x.com/primevideouk/status/1578401165338976258', ['card', 'card']),
     ('https://www.threads.com/@natgeo/post/DgI5S-xHSVS', ['quote'] * 4),
+    ('https://x.com/TheEllenShow/status/440322224407314432', ['main']),      # one photo
+    ('https://www.threads.com/t/Cywjyrdv9T6', ['main', 'main']),             # two photos
 ]
+IMAGE = {bytes([0xFF, 0xD8, 0xFF]): '.jpg', bytes([0x89]) + b'PN': '.png', b'RIF': '.webp'}
 
 
 def post(path, body):
@@ -64,7 +67,12 @@ for link, want in CASES:
         failures += 1
         continue
     path = Path(s['path'])
-    ok = path.parent == FOLDER and path.stat().st_size > 50_000 and path.read_bytes()[4:8] == b'ftyp'
+    head = path.read_bytes()[:12]
+    if v['kind'] == 'photo':   # a real image file with the matching extension
+        right = IMAGE.get(head[:3]) == path.suffix
+    else:
+        right = head[4:8] == b'ftyp' and path.suffix == '.mp4'
+    ok = path.parent == FOLDER and path.stat().st_size > 50_000 and right
     print('OK  ' if ok else 'FAIL', link, '->', path.name, path.stat().st_size, 'bytes')
     failures += 0 if ok else 1
 
