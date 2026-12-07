@@ -202,6 +202,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
       <span class="zh">Windows 版 exe</span><span class="en">Windows (exe)</span>
     </a>
+    <a class="btn ghost" id="dl-phone" href="m/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+      <span class="zh">手机版（网页）</span><span class="en">Phone (web)</span>
+    </a>
   </div>
   <p class="note"><span class="zh">Mac：Apple 芯片（M1–M4）· 约 12 MB　|　Windows：10 / 11，64 位 · 约 12 MB<br>都不用安装别的东西 · </span><span class="en">Mac: Apple silicon (M1–M4) · about 12 MB　|　Windows 10 / 11, 64-bit · about 12 MB<br>Nothing else to install · </span><a href="https://github.com/skot-chen/clip-saver"><span class="zh">GitHub 仓库</span><span class="en">GitHub</span></a></p>
 </header>
@@ -356,6 +360,8 @@
   const other = document.getElementById(isWin ? 'dl-mac' : 'dl-win');
   other.classList.add('ghost');
   mine.parentNode.insertBefore(mine, mine.parentNode.firstChild);
+  // On a phone the web version comes first; the computer downloads step back.
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) { const ph = document.getElementById('dl-phone'); ph.classList.remove('ghost'); mine.classList.add('ghost'); ph.parentNode.insertBefore(ph, ph.parentNode.firstChild); }
 
   const tabs = { mac: document.getElementById('tab-mac'), win: document.getElementById('tab-win') };
   function pick(os) {

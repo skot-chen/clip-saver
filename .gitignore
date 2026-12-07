@@ -4,3 +4,4 @@ build/
 dist/
 /assets/
 *.part
+.wrangler/
