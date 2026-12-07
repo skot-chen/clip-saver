@@ -62,7 +62,7 @@
 ## v0.7.3 (2026-11-27)
 - Proxies, theme and language survive closing the app: pywebview private mode (default) wiped localStorage on exit; now webview.start(private_mode=False, storage_path=%APPDATA%/ClipSaver).
 
-## v0.8.0 (2026-12-07)
+## v0.8.1 (2026-12-07; v0.8.0 build failed: window test post was deleted -> natgeo + CLIPSAVER_TEST_READER)
 - Images: X photos (pbs.twimg.com ?name=orig) and Threads photos (embed <img> in MediaScrollImageContainer / SingleInnerMediaContainer) are listed and downloaded; extension from Content-Type. Items keep living in result["videos"] with kind video/gif/photo.
 - GIF: X GIFs are MP4. Per-item choice MP4 / GIF; GIF = download MP4 to a temp folder, convert in the window (clipsaver/gif.js: seek frames, median-cut 255-colour palette, unchanged pixels transparent, LZW), save .gif, delete MP4. ~0.1 s per frame (seeking); 480 px max, 300 frames max.
 - Threads photo-only posts no longer wait for the hidden browser reader.

@@ -14,6 +14,7 @@ import collections
 import html
 import json
 import math
+import os
 import re
 import threading
 import urllib.error
@@ -325,6 +326,8 @@ def extract_threads(code, opener):
         if not box.get('found'):
             raise
         result = {'site': 'threads', 'id': code, 'author': '', 'text': '', 'photos': 0, 'videos': []}
+    if reader and os.environ.get('CLIPSAVER_TEST_READER'):
+        result['videos'] = []   # tests only: make the hidden window do the reading
     if result['videos']:
         cancel.set()   # videos found, or a photo post: nothing left for the browser way
     elif reader:

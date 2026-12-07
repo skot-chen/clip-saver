@@ -5,6 +5,7 @@
     python tests/window_check.py <path-to-executable>
 """
 import json
+import os
 import subprocess
 import sys
 import time
@@ -21,7 +22,8 @@ def post(path):
         return json.load(r)
 
 
-proc = subprocess.Popen([EXE])
+# CLIPSAVER_TEST_READER: skip the quick way, so the hidden window must read the video
+proc = subprocess.Popen([EXE], env={**os.environ, 'CLIPSAVER_TEST_READER': '1'})
 try:
     for _ in range(60):
         try:
@@ -36,10 +38,10 @@ try:
     print('window opened:', shown.get('window'))
     if not shown.get('window'):
         sys.exit('FAIL: no app window (fell back to browser)')
-    # A Threads video shared over from Instagram: missing from the embed page,
-    # so it must be read through the hidden browser window.
+    # A Threads video read through the hidden browser window (the way posts
+    # shared over from Instagram are read).
     req = urllib.request.Request(BASE + '/api/inspect', data=json.dumps(
-        {'url': 'https://www.threads.com/@tow_2021/post/DgMngcbEwyA'}).encode(),
+        {'url': 'https://www.threads.com/@natgeo/post/Dga1HPMnWVw'}).encode(),
         headers={'Content-Type': 'application/json'})
     with opener.open(req, timeout=90) as r:
         found = json.load(r)
